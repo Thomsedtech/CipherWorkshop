@@ -1,0 +1,1326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cipher Workshop</title>
+<meta name="description" content="Encrypt, decrypt, and crack Caesar and Vigenère messages. Build class sets from a CSV file.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;700&family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f3ee; --panel:#ffffff; --ink:#1c2230; --muted:#5a6273; --line:#dcd7cc;
+  --accent:#1f6f5c; --accent-ink:#ffffff; --accent-soft:#dcefe8;
+  --warn:#8a5200; --warn-soft:#fff0d2; --err:#a3242f; --err-soft:#fde3e5;
+  --hl:#ffe189; --hl2:#d3e8ff; --hl3:#ffc56b;
+  --sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Consolas,monospace;
+  --radius:12px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#13161c; --panel:#1c2028; --ink:#e7eaf0; --muted:#a3aaba; --line:#353b47;
+    --accent:#5cc4a6; --accent-ink:#0b1a15; --accent-soft:#1d3a32;
+    --warn:#f2b860; --warn-soft:#3a2c12; --err:#ff8d96; --err-soft:#3e1b20;
+    --hl:#5e5118; --hl2:#1d3a5a; --hl3:#7a5312;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.5}
+h1,h2,h3{line-height:1.2;margin:0 0 .5rem}
+h2{font-size:1.2rem}
+h3{font-size:1.05rem;margin-top:1rem}
+p{margin:.4rem 0}
+small,.muted{color:var(--muted)}
+small{display:block;font-size:.85rem;margin-top:.2rem}
+.mono{font-family:var(--mono)}
+a{color:var(--accent)}
+
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 16px 0}
+.top-inner,main{max-width:1100px;margin:0 auto}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{font-size:2rem}
+.brand h1{font-size:1.5rem;margin:0}
+.brand p{margin:0;color:var(--muted)}
+.tabs{display:flex;gap:4px;margin-top:14px;overflow-x:auto}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px 14px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+main{padding:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:.6rem 0}
+.io{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:.6rem}
+label{font-weight:600;display:block}
+label.check{font-weight:400;display:flex;gap:8px;align-items:center;margin:.5rem 0}
+input[type=text],input:not([type]),input[type=number],select,textarea{
+  display:block;width:100%;margin-top:4px;font:inherit;font-weight:400;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{resize:vertical}
+textarea.mono,input.mono{font-family:var(--mono);letter-spacing:.04em}
+input[type=number]{display:inline-block;width:5rem;margin:0 0 0 6px}
+.row{display:flex;gap:6px;align-items:stretch}
+.row input{flex:1}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px 14px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.link{border:0;background:none;color:var(--accent);padding:0;text-decoration:underline}
+.row button{margin-top:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:.8rem 0}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{font-weight:600;padding:8px 16px;cursor:pointer;display:flex;gap:6px;align-items:center}
+.seg label:has(input:checked){background:var(--accent);color:var(--accent-ink)}
+.seg input{margin:0}
+
+.drop{border:2px dashed var(--line);border-radius:var(--radius);padding:22px;text-align:center;cursor:pointer;font-weight:400;margin:.6rem 0}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop input{display:block;margin:8px auto 0;font:inherit}
+details{margin:.5rem 0}
+summary{cursor:pointer;font-weight:600}
+details textarea{margin:.5rem 0}
+
+.msg{border-radius:8px;padding:8px 12px;margin:.5rem 0}
+.msg.ok{background:var(--accent-soft)}
+.msg.err{background:var(--err-soft);color:var(--err)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);font-size:.9rem;margin:0 4px 4px 0}
+.pill.ok{background:var(--accent-soft);border-color:transparent}
+.pill.err{background:var(--err-soft);color:var(--err);border-color:transparent}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+.table-wrap{overflow-x:auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-weight:700;color:var(--muted);font-size:.85rem;text-transform:uppercase;letter-spacing:.03em}
+tr.bad td{background:var(--err-soft)}
+td.ct{font-family:var(--mono);letter-spacing:.05em;word-break:break-word}
+td.note{font-size:.85rem}
+td.note .e{color:var(--err)} td.note .w{color:var(--warn)}
+
+/* Show-the-work table */
+table.work{width:auto;font-family:var(--mono);font-size:1.15rem}
+table.work th{font-family:var(--sans);text-transform:none;font-size:.9rem;padding-right:12px;white-space:nowrap}
+table.work td{text-align:center;padding:4px 6px;cursor:pointer;border-bottom:0}
+table.work td.sel{background:var(--hl)}
+table.work tr.keyrow td{color:var(--muted)}
+.strip{font-family:var(--mono);font-size:1.05rem;margin:.4rem 0 1rem;overflow-x:auto}
+.strip-row{display:flex;gap:2px;align-items:center;white-space:nowrap}
+.strip-row .lab{font-family:var(--sans);font-weight:600;font-size:.85rem;width:4.5rem;flex:none;color:var(--muted)}
+.strip-row span.l{display:inline-block;width:1.6em;text-align:center;padding:2px 0;border-radius:4px}
+.strip-row span.used{background:var(--hl2)}
+.strip-row span.sel{background:var(--hl3);font-weight:700}
+.arrowrow span.l{color:var(--muted);font-size:.8rem}
+
+table.rail td{min-width:1.5em;color:transparent;cursor:default}
+table.rail td.on{color:var(--ink);background:var(--hl2);border-radius:4px;font-weight:700}
+.railread{padding:1px 4px;border-radius:4px;background:var(--hl2)}
+.pfwrap{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+table.pf{width:auto;font-family:var(--mono);font-size:1.2rem;border-collapse:separate;border-spacing:3px}
+table.pf td{width:2.6em;height:2.2em;text-align:center;vertical-align:middle;border:1px solid var(--line);border-radius:6px;padding:0}
+table.pf td.p,.pfnow .p{background:var(--hl2);font-weight:700}
+table.pf td.c,.pfnow .c{background:var(--hl3);font-weight:700}
+.pfnow{font-size:1.5rem;margin:0 0 .4rem}.pfnow span{padding:0 6px;border-radius:6px}
+.pairs{display:flex;flex-wrap:wrap;gap:6px}
+.pair{display:flex;flex-direction:column;font-family:var(--mono);font-weight:400;padding:4px 8px;line-height:1.3}
+.pair span:last-child{color:var(--muted)}
+.pair.sel{border-color:var(--accent);background:var(--accent-soft)}
+table.xor{width:auto;font-family:var(--mono)}
+table.xor th{font-family:var(--sans)}
+table.xor td{text-align:center}
+table.xor td.big{font-size:1.15rem;font-weight:700}
+table.xor td.bits{letter-spacing:.12em}
+table.xor td.res span.diff{background:var(--hl3);border-radius:2px}
+table.xor td.res{font-weight:700}
+.b64{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0 0 10px;font-family:var(--mono);overflow-x:auto}
+.b64 div{display:flex;align-items:center;white-space:nowrap;padding:2px 0}
+.b64 b{font-family:var(--sans);font-size:.85rem;color:var(--muted);width:7.5rem;flex:none}
+.b64 .w8{width:6.6rem;flex:none;text-align:center}
+.b64 .w6{width:4.95rem;flex:none;text-align:center}
+.b64 .big{font-size:1.25rem;font-weight:700;color:var(--accent)}
+.cipher-box.small{font-size:12pt;letter-spacing:.05em}
+optgroup{font-style:normal}
+table.tabula{width:auto;font-family:var(--mono);font-size:.82rem}
+table.tabula th,table.tabula td{padding:1px 3px;text-align:center;border:0}
+table.tabula th{font-family:var(--mono);color:var(--ink);font-size:.82rem;text-transform:none}
+table.tabula .rh{background:var(--hl2)}
+table.tabula .ch{background:var(--hl2)}
+table.tabula .cell{background:var(--hl3);font-weight:700;outline:2px solid var(--accent)}
+
+/* Frequency chart */
+.freq{display:grid;grid-template-columns:repeat(26,minmax(10px,1fr));gap:3px;align-items:end;height:170px;margin-top:8px}
+.fcol{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.fbar{width:75%;background:var(--accent);border-radius:3px 3px 0 0;min-height:1px}
+.fref{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);height:0}
+.flabels{display:grid;grid-template-columns:repeat(26,minmax(10px,1fr));gap:3px;font-family:var(--mono);text-align:center;font-size:.85rem}
+.legend{display:flex;gap:16px;font-size:.85rem;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.legend i{display:inline-block;width:14px;height:10px;background:var(--accent);margin-right:5px;vertical-align:middle}
+.legend i.ref{background:none;border-top:2px dashed var(--muted);height:0}
+
+table.brute td{font-family:var(--mono);white-space:nowrap}
+table.brute td:first-child{font-family:var(--sans);font-weight:600;width:5.5rem}
+table.brute tr.best td{background:var(--hl)}
+.ioc{display:flex;flex-direction:column;gap:3px;margin:.6rem 0}
+.iocrow{display:grid;grid-template-columns:4.5rem 1fr 4rem;gap:8px;align-items:center;cursor:pointer;border-radius:6px;padding:1px 4px}
+.iocrow:hover{background:var(--bg)}
+.iocrow.sel{background:var(--accent-soft)}
+.iocbar{height:14px;background:var(--line);border-radius:4px;position:relative}
+.iocbar b{display:block;height:100%;background:var(--accent);border-radius:4px}
+.iocbar .eng{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--muted)}
+.out-box{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:2.6rem;margin-top:6px;white-space:pre-wrap;word-break:break-word;letter-spacing:.04em}
+.help h3{margin-top:1.2rem}
+.help code{font-family:var(--mono);background:var(--bg);padding:1px 5px;border-radius:4px}
+.help pre{font-family:var(--mono);background:var(--bg);padding:10px;border-radius:8px;overflow-x:auto;font-size:.9rem}
+
+#print-area{display:none}
+@media print{
+  body.printing > *:not(#print-area){display:none!important}
+  body.printing #print-area{display:block!important}
+  body{background:#fff;color:#000;font-size:12pt}
+  @page{margin:0.6in}
+}
+.sheet{page-break-after:always;break-after:page;color:#000}
+.sheet:last-child{page-break-after:auto;break-after:auto}
+.sheet-head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:14px;font-size:13pt}
+.sheet h2{font-size:18pt;margin:0 0 10px}
+.clue{font-size:14pt;margin:6px 0}
+.cipher-box{font-family:var(--mono);font-size:20pt;letter-spacing:.12em;line-height:1.7;border:2px solid #000;border-radius:8px;padding:14px 16px;margin:14px 0 22px;word-break:break-word;white-space:pre-wrap}
+.lines div{border-bottom:1px solid #000;height:38px}
+.keydoc{color:#000}
+.keydoc h1{font-size:18pt}
+.keydoc ul{margin:6px 0 14px;padding-left:20px}
+.keydoc table{font-size:10pt}
+.keydoc th{color:#000;border-bottom:2px solid #000}
+.keydoc td{border-bottom:1px solid #999}
+.keydoc td.ct{font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">🔐</span>
+      <div><h1>Cipher Workshop</h1><p>Encrypt, decrypt, and crack secret messages</p></div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="batch" id="tab-batch">Class set (CSV)</button>
+      <button role="tab" data-tab="single">One message</button>
+      <button role="tab" data-tab="crack">Crack it</button>
+      <button role="tab" data-tab="help">How it works</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+<!-- ============ CLASS SET ============ -->
+<section id="panel-batch" class="panel" role="tabpanel">
+  <div class="card">
+    <h2>1. Load your messages</h2>
+    <p class="muted">Your file stays on this computer. Nothing is uploaded.</p>
+    <label class="drop" id="drop">
+      <span><b>Choose a CSV file</b> or drag one here</span>
+      <input type="file" id="file" accept=".csv,.tsv,.txt,text/csv">
+    </label>
+    <details>
+      <summary>…or paste CSV text</summary>
+      <textarea id="paste" rows="6" class="mono" placeholder="id,student,method,key,message,support,hint"></textarea>
+      <button id="paste-load">Load pasted text</button>
+    </details>
+    <p><button class="link" id="template">Download a sample CSV</button> to see the columns.</p>
+    <div id="load-msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Choose settings</h2>
+    <div class="grid3">
+      <label>Default method<select id="b-method"></select><small>Used when a row's method is blank.</small></label>
+      <label>Output format<select id="b-format"></select><small>Applies to every message in the set.</small></label>
+      <label>Default support<select id="b-support"></select><small>Used when a row's support is blank.</small></label>
+    </div>
+    <label class="check"><input type="checkbox" id="b-showname" checked> Show the cipher's name on student sheets</label>
+    <button id="reroll">🎲 New random keys</button>
+    <small>Rows with a blank key get a random one. This picks new ones.</small>
+  </div>
+
+  <div class="card">
+    <h2>3. Check and download</h2>
+    <div id="summary"></div>
+    <div class="actions">
+      <button class="primary" id="dl-csv" disabled>Download results CSV</button>
+      <button id="print-students" disabled>Print student sheets</button>
+      <button id="print-key" disabled>Print teacher key</button>
+    </div>
+    <div class="table-wrap"><table id="preview"></table></div>
+  </div>
+</section>
+
+<!-- ============ ONE MESSAGE ============ -->
+<section id="panel-single" class="panel" role="tabpanel" hidden>
+  <div class="card">
+    <div class="seg" role="radiogroup" aria-label="Mode">
+      <label><input type="radio" name="s-mode" value="enc" checked> Encrypt</label>
+      <label><input type="radio" name="s-mode" value="dec"> Decrypt</label>
+    </div>
+    <div class="grid3">
+      <label>Method<select id="s-method"></select></label>
+      <label id="s-key-wrap"><span id="s-key-label">Key</span>
+        <span class="row"><input id="s-key" class="mono" autocomplete="off" spellcheck="false"><button id="s-random" type="button" title="Random key" aria-label="Random key">🎲</button></span>
+        <small id="s-key-help"></small>
+      </label>
+      <label id="s-format-wrap">Format<select id="s-format"></select></label>
+    </div>
+    <p id="s-note" class="msg ok" hidden></p>
+    <div class="io">
+      <label><span id="s-in-label">Message</span><textarea id="s-in" rows="5"></textarea></label>
+      <label><span id="s-out-label">Encrypted</span><textarea id="s-out" rows="5" readonly class="mono"></textarea></label>
+    </div>
+    <div id="s-error" class="msg" hidden></div>
+    <div class="actions">
+      <button id="s-copy">Copy result</button>
+      <button id="s-swap">⇅ Use result as input</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Show the work</h2>
+    <p class="muted" id="s-work-note">Type a message and a key to see each letter change.</p>
+    <div id="s-workarea"></div>
+    <details id="s-tabula-wrap">
+      <summary>Vigenère square (tabula recta)</summary>
+      <p class="muted">Click a letter in the table above. Its key letter's row and its plain letter's column meet at the cipher letter.</p>
+      <div class="table-wrap"><table id="s-tabula" class="tabula"></table></div>
+    </details>
+  </div>
+</section>
+
+<!-- ============ CRACK IT ============ -->
+<section id="panel-crack" class="panel" role="tabpanel" hidden>
+  <div class="card">
+    <label>Secret message to crack<textarea id="c-in" rows="5" class="mono" placeholder="Paste a secret message here"></textarea></label>
+    <p class="muted" id="c-count">Paste a secret message to start.</p>
+  </div>
+  <div class="card">
+    <h2>Letter frequency</h2>
+    <p class="muted">In normal English, E, T, A, and O are the most common letters. Which letters show up most in this message?</p>
+    <p class="muted">Works for any one-alphabet swap: Caesar, Atbash, Affine, and Keyword. Rail fence only moves letters, so its chart looks just like English. That's a clue too!</p>
+    <div id="c-freq"></div>
+  </div>
+  <div class="card">
+    <h2>Caesar: try every key</h2>
+    <p class="muted">A Caesar cipher only has 25 real keys, so we can try them all. Which row is readable?</p>
+    <label class="check"><input type="checkbox" id="c-best"> Highlight the row the computer thinks looks most like English</label>
+    <div class="table-wrap"><table id="c-brute" class="brute"></table></div>
+  </div>
+  <div class="card">
+    <h2>Vigenère: find the key length</h2>
+    <p class="muted">Split the message into columns, one per key letter. When the guess is right, each column is just a Caesar cipher, so its letters look like English. The score gets close to the dashed line (English ≈ 0.066; random ≈ 0.038). Look for the <b>smallest</b> length with a high score, since its multiples score high too. Click a row to choose it.</p>
+    <div id="c-ioc" class="ioc"></div>
+    <h3>Columns for key length <input type="number" id="c-len" min="1" max="20" value="1"></h3>
+    <p class="muted">If the most common letter in a column stands for E, the key letter is how far E moved.</p>
+    <div class="table-wrap"><table id="c-cols"></table></div>
+    <label class="check"><input type="checkbox" id="c-guess"> Show the computer's best guess for each key letter</label>
+    <label>Try a keyword<input id="c-try" class="mono" autocomplete="off" spellcheck="false" placeholder="Type a keyword guess"></label>
+    <div id="c-try-out" class="out-box mono"></div>
+  </div>
+</section>
+
+<!-- ============ HELP ============ -->
+<section id="panel-help" class="panel help" role="tabpanel" hidden>
+  <div class="card">
+    <h2>How the CSV works</h2>
+    <p>The first row must be headers. Only <code>message</code> is required. Column order doesn't matter.</p>
+    <pre>id,student,method,key,message,support,hint</pre>
+    <ul>
+      <li><b>method</b>: one of the names in the table below. Blank uses the default method.</li>
+      <li><b>key</b>: see the table. Blank gets a random key. Atbash and Base64 don't use one.</li>
+      <li><b>support</b>: <code>key</code> (key printed on the sheet), <code>hint</code> (a clue instead), or <code>none</code> (crack it!).</li>
+      <li><b>hint</b>: your own hint. If support is <code>hint</code> and this is blank, a hint is written for you.</li>
+      <li>Messages with commas need quotation marks around them. Excel and Google Sheets do this for you when you export as CSV.</li>
+    </ul>
+    <h3>Methods</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Method</th><th>CSV name</th><th>Key example</th><th>How it works</th></tr></thead>
+      <tbody>
+        <tr><td>Caesar</td><td><code>caesar</code></td><td><code>D</code> (A=D), <code>A=D</code>, or <code>3</code></td><td>Every letter shifts the same distance.</td></tr>
+        <tr><td>Atbash</td><td><code>atbash</code></td><td>none</td><td>The alphabet flips: A↔Z, B↔Y…</td></tr>
+        <tr><td>Affine</td><td><code>affine</code></td><td><code>5,8</code></td><td>Letter number × a + b. a must be 1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, or 25. Put the key in quotes in a CSV, or write <code>5 8</code>.</td></tr>
+        <tr><td>Keyword</td><td><code>keyword</code></td><td><code>ZEBRA</code></td><td>Cipher alphabet = keyword (no repeats) + the rest of A–Z.</td></tr>
+        <tr><td>Vigenère</td><td><code>vigenere</code></td><td><code>LEMON</code></td><td>Each keyword letter is a different Caesar shift.</td></tr>
+        <tr><td>Rail fence</td><td><code>railfence</code></td><td><code>3</code></td><td>Letters zigzag across the rails, then each rail is read in order. No letters change.</td></tr>
+        <tr><td>Playfair</td><td><code>playfair</code></td><td><code>MONARCHY</code></td><td>Letter pairs are swapped using a 5×5 keyword square.</td></tr>
+        <tr><td>XOR (binary)</td><td><code>xor</code></td><td><code>K</code>, <code>75</code>, or <code>01001011</code></td><td>Each character's ASCII bits are XORed with the key's bits.</td></tr>
+        <tr><td>Base64</td><td><code>base64</code></td><td>none</td><td>Bits regrouped in sixes. An encoding, not encryption!</td></tr>
+      </tbody>
+    </table></div>
+    <h3>Rules this tool follows</h3>
+    <ul>
+      <li>Letter ciphers only encrypt the 26 letters A–Z. Everything comes out in capital letters.</li>
+      <li>Letters with accents (é, ñ) become plain letters (E, N).</li>
+      <li>The Vigenère keyword only moves forward on letters. Spaces and punctuation don't use up a key letter.</li>
+      <li>Rail fence moves the letters but leaves spaces and punctuation where they were.</li>
+      <li>Playfair always uses letters only: pairs, or 5-letter blocks if you choose that format. J becomes I. X goes between double letters (Q if the letter is X) and at an odd end.</li>
+      <li>XOR and Base64 work on the whole message, including capitals, spaces, and punctuation, as ASCII. XOR output is 8-bit binary.</li>
+      <li><b>Keep spaces and punctuation</b>: non-letters pass through unchanged.<br><b>Keep spaces, drop punctuation</b>: only letters and single spaces remain.<br><b>5-letter blocks</b>: letters only, grouped in fives, so word lengths are hidden.</li>
+    </ul>
+    <h3>Sharing with students</h3>
+    <p>Add <code>?mode=student</code> to the end of this page's address to hide the Class set tab. Students still see One message, Crack it, and How it works.</p>
+    <h3>Privacy</h3>
+    <p>Everything runs in your browser. CSV files and messages are never sent anywhere. Don't save class lists or answer keys in your GitHub repository, since anything there is public.</p>
+    <p class="muted" id="version-line"></p>
+  </div>
+</section>
+</main>
+
+<div id="print-area"></div>
+
+<!-- ======================= CORE LOGIC (no page code) ======================= -->
+<script id="core">
+"use strict";
+const TOOL_VERSION = "1.1";
+const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+// Percent frequency of each letter A–Z in typical English text
+const ENGLISH_FREQ = [8.17,1.49,2.78,4.25,12.70,2.23,2.02,6.09,6.97,0.15,0.77,4.03,2.41,6.75,7.51,1.93,0.10,5.99,6.33,9.06,2.76,0.98,2.36,0.15,1.97,0.07];
+
+const mod = (n, m) => ((n % m) + m) % m;
+const idx = c => c.charCodeAt(0) - 65;
+const chr = i => String.fromCharCode(mod(i, 26) + 65);
+function randInt(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+
+// Uppercase, and turn accented letters into plain ones (é → E)
+function normalizeText(t){ return String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); }
+function lettersOnly(t){ return normalizeText(t).replace(/[^A-Z]/g, ""); }
+// Apply fn to each A–Z letter; i counts letters only, so keys skip spaces/punctuation
+function mapLetters(text, fn){
+  let out = "", i = 0;
+  for (const ch of text){
+    if (ch >= "A" && ch <= "Z"){ out += fn(ch, i); i++; } else out += ch;
+  }
+  return out;
+}
+function shiftLetters(text, shifts, dir){ return mapLetters(text, (c, i) => chr(idx(c) + dir * shifts[i % shifts.length])); }
+
+// ---- Output formats: prepare() runs before encrypting, finish() after ----
+const FORMATS = {
+  spaces: {
+    label: "Keep spaces and punctuation", short: "spaces and punctuation",
+    prepare: t => normalizeText(t),
+    finish: t => t
+  },
+  spacesOnly: {
+    label: "Keep spaces, drop punctuation", short: "spaces only",
+    prepare: t => normalizeText(t).replace(/[^A-Z\s]/g, "").replace(/\s+/g, " ").trim(),
+    finish: t => t
+  },
+  blocks: {
+    label: "5-letter blocks", short: "5-letter blocks",
+    prepare: t => lettersOnly(t),
+    finish: t => (t.match(/.{1,5}/g) || []).join(" ")
+  }
+};
+
+const VIG_WORDS = ["LEMON","TIGER","ROBOT","PIXEL","CLOUD","MAPLE","ORBIT","GALAXY","PLANET","CASTLE","PUZZLE","RIVER","CANDLE","CIPHER","FALCON","MANGO","QUARTZ","BRIDGE","COMET","JUNGLE","ROCKET","MARBLE","WIZARD","NOODLE","PEPPER","SUMMIT","VELVET","WALRUS"];
+
+// ---- Helpers for the other ciphers ----
+const AFFINE_A = [1,3,5,7,9,11,15,17,19,21,23,25];
+// Turn any text into plain printable ASCII (for XOR and Base64)
+function asciiText(t){
+  return String(t ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-")
+    .replace(/\s+/g, " ").trim().replace(/[^\x20-\x7E]/g, "?");
+}
+const bin8 = n => n.toString(2).padStart(8, "0");
+const printable = n => (n >= 32 && n <= 126) ? String.fromCharCode(n) : "·";
+function substitute(text, alpha){ return mapLetters(text, c => alpha[idx(c)]); }
+function invertAlphabet(alpha){ const inv = new Array(26); [...alpha].forEach((c, i) => { inv[idx(c)] = chr(i); }); return inv.join(""); }
+function keywordAlphabet(word, base = ALPHA){ return [...new Set(word + base)].join(""); }
+// Put rearranged letters back into the letter slots, so spaces and punctuation stay put
+function refillLetters(text, letters){ let i = 0; return text.replace(/[A-Z]/g, () => letters[i++]); }
+function railPattern(n, rails){
+  const p = []; let r = 0, d = 1;
+  for (let i = 0; i < n; i++){ p.push(r); if (rails > 1){ if (r === 0) d = 1; else if (r === rails - 1) d = -1; r += d; } }
+  return p;
+}
+function railEncrypt(s, rails){
+  const p = railPattern(s.length, rails); let out = "";
+  for (let r = 0; r < rails; r++) for (let i = 0; i < s.length; i++) if (p[i] === r) out += s[i];
+  return out;
+}
+function railDecrypt(s, rails){
+  const p = railPattern(s.length, rails), order = [];
+  for (let r = 0; r < rails; r++) for (let i = 0; i < s.length; i++) if (p[i] === r) order.push(i);
+  const out = new Array(s.length); order.forEach((pos, j) => { out[pos] = s[j]; });
+  return out.join("");
+}
+function playfairSquare(word){ return keywordAlphabet(word.replace(/J/g, "I"), ALPHA.replace("J", "")); }
+// Split letters into pairs: J becomes I, a doubled letter gets an X between, an odd end gets an X
+function playfairPrep(letters){
+  const s = letters.replace(/J/g, "I"), pairs = []; let i = 0;
+  while (i < s.length){
+    const a = s[i]; let b = s[i + 1];
+    if (b === undefined || b === a){ b = a === "X" ? "Q" : "X"; i += 1; } else i += 2;
+    pairs.push(a + b);
+  }
+  return pairs;
+}
+function playfairPair(sq, pair, dir){
+  const p1 = sq.indexOf(pair[0]), p2 = sq.indexOf(pair[1]);
+  const r1 = Math.floor(p1 / 5), c1 = p1 % 5, r2 = Math.floor(p2 / 5), c2 = p2 % 5;
+  if (r1 === r2) return { rule: "row", out: sq[r1 * 5 + mod(c1 + dir, 5)] + sq[r2 * 5 + mod(c2 + dir, 5)] };
+  if (c1 === c2) return { rule: "column", out: sq[mod(r1 + dir, 5) * 5 + c1] + sq[mod(r2 + dir, 5) * 5 + c2] };
+  return { rule: "rectangle", out: sq[r1 * 5 + c2] + sq[r2 * 5 + c1] };
+}
+function keywordKey(raw){
+  const s = normalizeText(raw).replace(/\s+/g, "");
+  if (!s) return { error: "The keyword is empty." };
+  if (/[^A-Z]/.test(s)) return { error: `The keyword "${raw}" can only use the letters A–Z.` };
+  return { key: s, display: s, studentDisplay: s };
+}
+const NO_KEY = { key: "", display: "—", studentDisplay: "No key needed" };
+
+// ---- Ciphers. To add one, give it the same shape and add it here. ----
+// textMode: "letters" (A–Z only, follows the output format), "pairs" (Playfair), "bytes" (whole ASCII text)
+// work: which "Show the work" view to draw. alphabet(k): cipher alphabet for letter-swap ciphers.
+// parseKey(raw) -> { key, display, studentDisplay, warning, ... } or { error }
+const CIPHERS = {
+  caesar: {
+    id: "caesar", name: "Caesar", group: "Shift and swap letters", textMode: "letters", work: "subst",
+    aliases: ["c", "caesar", "ceasar", "cesar", "shift"],
+    keyLabel: "Key letter", keyPlaceholder: "D",
+    keyHelp: "One letter showing where A goes: D means A=D. A=D or a number also work.",
+    workNote: "Every letter moves the same distance down the alphabet.",
+    alphabet: k => [...ALPHA].map((_, i) => chr(i + k.shifts[0])).join(""),
+    parseKey(raw){
+      const s = normalizeText(raw).trim();
+      if (!s) return { error: "The key is empty." };
+      let shift, m;
+      if ((m = s.match(/^([A-Z])\s*(?:=|->|→|TO)\s*([A-Z])$/))) shift = idx(m[2]) - idx(m[1]);
+      else if (/^[A-Z]$/.test(s)) shift = idx(s);
+      else if (/^[+-]?\d+$/.test(s)) shift = parseInt(s, 10);
+      else return { error: `"${raw}" isn't a Caesar key. Use one letter, like D (meaning A=D).` };
+      shift = mod(shift, 26);
+      const letter = chr(shift);
+      return { key: letter, shifts: [shift], display: `${letter} (A=${letter})`, studentDisplay: `A = ${letter}`,
+               warning: shift === 0 ? "Key A (A=A) doesn't change the message." : null };
+    },
+    randomKey(){ return chr(1 + randInt(25)); },
+    encrypt(text, k){ return shiftLetters(text, k.shifts, 1); },
+    decrypt(text, k){ return shiftLetters(text, k.shifts, -1); },
+    autoHint(plain, k){
+      const p = lettersOnly(plain)[0];
+      return p ? `In this message, the letter ${chr(idx(p) + k.shifts[0])} stands for ${p}.` : "";
+    }
+  },
+  atbash: {
+    id: "atbash", name: "Atbash", group: "Shift and swap letters", textMode: "letters", work: "subst", keyless: true,
+    aliases: ["atbash", "reverse", "backwards"],
+    keyLabel: "Key", keyPlaceholder: "", keyHelp: "Atbash has no key.",
+    note: "Atbash has no key. The alphabet is flipped: A↔Z, B↔Y, C↔X…",
+    workNote: "The alphabet is flipped, so A and Z trade places, B and Y trade places, and so on. Encrypting and decrypting are the same step!",
+    alphabet: () => [...ALPHA].reverse().join(""),
+    parseKey(){ return { ...NO_KEY }; },
+    randomKey(){ return ""; },
+    encrypt(text){ return substitute(text, this.alphabet()); },
+    decrypt(text){ return substitute(text, this.alphabet()); },
+    autoHint(){ return "Write the alphabet forward, then write it backward underneath."; }
+  },
+  affine: {
+    id: "affine", name: "Affine", group: "Shift and swap letters", textMode: "letters", work: "subst",
+    aliases: ["affine", "afine", "multiply"],
+    keyLabel: "Key (a, b)", keyPlaceholder: "5,8",
+    keyHelp: `Two numbers, like 5,8. Each letter's number is multiplied by a, then b is added. a must be ${AFFINE_A.join(", ")}.`,
+    workNote: "Number the letters A=0 to Z=25. Each letter becomes (a × number + b), wrapped around after 25.",
+    alphabet: k => [...ALPHA].map((_, i) => chr(k.a * i + k.b)).join(""),
+    parseKey(raw){
+      const nums = String(raw ?? "").match(/-?\d+/g);
+      if (!nums || nums.length !== 2) return { error: `“${raw}” isn't an Affine key. Use two numbers, like 5,8.` };
+      const a = mod(parseInt(nums[0], 10), 26), b = mod(parseInt(nums[1], 10), 26);
+      if (!AFFINE_A.includes(a)) return { error: `a = ${a} won't work because two letters would turn into the same letter. Choose a from ${AFFINE_A.join(", ")}.` };
+      return { key: `${a},${b}`, a, b, display: `a=${a}, b=${b}`, studentDisplay: `a = ${a}, b = ${b}`,
+               warning: a === 1 ? (b === 0 ? "a=1, b=0 doesn't change the message." : "With a=1, Affine works just like Caesar.") : null };
+    },
+    randomKey(){ return `${AFFINE_A[1 + randInt(AFFINE_A.length - 1)]},${1 + randInt(25)}`; },
+    encrypt(text, k){ return substitute(text, this.alphabet(k)); },
+    decrypt(text, k){ return substitute(text, invertAlphabet(this.alphabet(k))); },
+    autoHint(plain, k){ return `In this message, ${chr(k.b)} stands for A and ${chr(k.a + k.b)} stands for B.`; }
+  },
+  keyword: {
+    id: "keyword", name: "Keyword", group: "Shift and swap letters", textMode: "letters", work: "subst",
+    aliases: ["keyword", "keywordsubstitution", "substitution", "sub", "mono", "monoalphabetic"],
+    keyLabel: "Keyword", keyPlaceholder: "ZEBRA",
+    keyHelp: "A word. Its letters (without repeats) start the cipher alphabet, then the rest of A–Z follows in order.",
+    workNote: "Write the keyword (without repeated letters), then the rest of the alphabet. That's the cipher alphabet.",
+    alphabet: k => keywordAlphabet(k.key),
+    parseKey(raw){
+      const k = keywordKey(raw); if (k.error) return k;
+      if (keywordAlphabet(k.key) === ALPHA) k.warning = "This keyword doesn't change the alphabet, so the message stays the same.";
+      return k;
+    },
+    randomKey(){ return VIG_WORDS[randInt(VIG_WORDS.length)]; },
+    encrypt(text, k){ return substitute(text, this.alphabet(k)); },
+    decrypt(text, k){ return substitute(text, invertAlphabet(this.alphabet(k))); },
+    autoHint(plain, k){ return `The keyword has ${k.key.length} letters and starts with ${k.key[0]}.`; }
+  },
+  vigenere: {
+    id: "vigenere", name: "Vigenère", group: "Shift and swap letters", textMode: "letters", work: "vigenere",
+    aliases: ["v", "vig", "vigenere", "vigenre"],
+    keyLabel: "Keyword", keyPlaceholder: "LEMON",
+    keyHelp: "A word made of the letters A–Z, like LEMON.",
+    workNote: "The keyword repeats under the letters. Each key letter is a different Caesar shift. Spaces and punctuation are skipped.",
+    parseKey(raw){
+      const k = keywordKey(raw); if (k.error) return k;
+      k.shifts = [...k.key].map(idx);
+      if (k.shifts.every(x => x === 0)) k.warning = "A keyword of only A's doesn't change the message.";
+      return k;
+    },
+    randomKey(){ return VIG_WORDS[randInt(VIG_WORDS.length)]; },
+    encrypt(text, k){ return shiftLetters(text, k.shifts, 1); },
+    decrypt(text, k){ return shiftLetters(text, k.shifts, -1); },
+    autoHint(plain, k){ return `The keyword has ${k.key.length} letters and starts with ${k.key[0]}.`; }
+  },
+  railfence: {
+    id: "railfence", name: "Rail fence", group: "Other classic ciphers", textMode: "letters", work: "rail",
+    aliases: ["railfence", "rail", "rails", "zigzag", "fence"],
+    keyLabel: "Number of rails", keyPlaceholder: "3",
+    keyHelp: "How many rows the zigzag uses: 2 or more.",
+    note: "Rail fence doesn't change any letters. It only moves them around.",
+    workNote: "Write the letters in a zigzag down and up the rails, then read each rail from left to right.",
+    parseKey(raw){
+      const m = String(raw ?? "").trim().match(/^(\d+)\s*(rails?)?$/i);
+      if (!m) return { error: `“${raw}” isn't a rail fence key. Use a number of rails, like 3.` };
+      const rails = parseInt(m[1], 10);
+      if (rails < 2) return { error: "Rail fence needs at least 2 rails." };
+      if (rails > 20) return { error: "Use 20 rails or fewer." };
+      return { key: String(rails), rails, display: `${rails} rails`, studentDisplay: `${rails} rails` };
+    },
+    randomKey(){ return String(2 + randInt(3)); },
+    encrypt(text, k){ return refillLetters(text, railEncrypt(text.replace(/[^A-Z]/g, ""), k.rails)); },
+    decrypt(text, k){ return refillLetters(text, railDecrypt(text.replace(/[^A-Z]/g, ""), k.rails)); },
+    autoHint(plain){ return `The message begins with “${lettersOnly(plain).slice(0, 2)}”.`; }
+  },
+  playfair: {
+    id: "playfair", name: "Playfair", group: "Other classic ciphers", textMode: "pairs", work: "playfair",
+    aliases: ["playfair", "pf"],
+    keyLabel: "Keyword", keyPlaceholder: "MONARCHY",
+    keyHelp: "A word that fills a 5×5 square. I and J share a square.",
+    note: "Playfair encrypts letters two at a time. J becomes I, and an X goes between double letters and at an odd end. The output is always letters only.",
+    workNote: "Find both letters in the square. Same row: take the letters to the right. Same column: take the letters below. Otherwise: swap their columns (the other corners of the rectangle).",
+    expectedPlain: plain => playfairPrep(lettersOnly(plain)).join(""),
+    parseKey: keywordKey,
+    randomKey(){ return VIG_WORDS[randInt(VIG_WORDS.length)]; },
+    encrypt(text, k){
+      const sq = playfairSquare(k.key);
+      return playfairPrep(text).map(p => playfairPair(sq, p, 1).out).join("");
+    },
+    decrypt(text, k){
+      const s = text.replace(/[^A-Z]/g, "").replace(/J/g, "I");
+      if (s.length % 2) throw new Error("A Playfair message has an even number of letters. Check for a missing letter.");
+      const sq = playfairSquare(k.key), pairs = s.match(/../g) || [];
+      if (pairs.some(p => p[0] === p[1])) throw new Error("A Playfair message never has a pair of the same letter. Check the message.");
+      return pairs.map(p => playfairPair(sq, p, -1).out).join("");
+    },
+    autoHint(plain, k){ return `The keyword has ${k.key.length} letters and starts with ${k.key[0]}.`; }
+  },
+  xor: {
+    id: "xor", name: "XOR (binary)", group: "Computer codes", textMode: "bytes", work: "xor",
+    aliases: ["xor", "binary", "binaryxor", "xorbinary"],
+    keyLabel: "Key", keyPlaceholder: "K",
+    keyHelp: "A letter or word (capitals count: K and k are different), a number 0–255, or 8 bits like 01001011.",
+    note: "XOR works on each character's ASCII code, so capitals, spaces, and punctuation are all encrypted. The result is binary.",
+    workNote: "Each character becomes its ASCII number, written in 8 bits. Compare each bit with the key's bit: same → 0, different → 1.",
+    parseKey(raw){
+      const s = String(raw ?? "").trim();
+      if (!s) return { error: "The key is empty." };
+      let bytes;
+      if (/^[01]{8}$/.test(s)) bytes = [parseInt(s, 2)];
+      else if (/^\d{1,3}$/.test(s)){
+        const n = parseInt(s, 10);
+        if (n > 255) return { error: "A number key must be 0–255, which is what fits in 8 bits." };
+        bytes = [n];
+      } else bytes = [...asciiText(s)].map(c => c.charCodeAt(0));
+      const display = bytes.length === 1 ? `${s} (${bin8(bytes[0])})` : s;
+      return { key: s, bytes, display, studentDisplay: display,
+               warning: bytes.every(b => b === 0) ? "A key of 0 doesn't change the message." : null };
+    },
+    randomKey(){ return chr(randInt(26)); },
+    encrypt(text, k){ return [...text].map((c, i) => bin8(c.charCodeAt(0) ^ k.bytes[i % k.bytes.length])).join(" "); },
+    decrypt(text, k){ return xorBytesFromBinary(text).map((b, i) => printable(b ^ k.bytes[i % k.bytes.length])).join(""); },
+    autoHint(plain, k){ return k.bytes.length === 1 ? "The key is one capital letter." : `The key is a word with ${k.bytes.length} characters.`; }
+  },
+  base64: {
+    id: "base64", name: "Base64", group: "Computer codes", textMode: "bytes", work: "base64", keyless: true,
+    aliases: ["base64", "b64", "base"],
+    keyLabel: "Key", keyPlaceholder: "", keyHelp: "Base64 has no key.",
+    note: "Base64 is an encoding, not encryption. There's no key, so anyone who knows Base64 can read it. Computers use it to send data as plain text.",
+    workNote: "Write each character's ASCII code in 8 bits. Regroup the bits in sixes. Each 6-bit number (0–63) picks a character from A–Z, a–z, 0–9, +, /. = fills in at the end.",
+    parseKey(){ return { ...NO_KEY }; },
+    randomKey(){ return ""; },
+    encrypt(text){ return btoa(text); },
+    decrypt(text){
+      const s = text.replace(/\s+/g, "");
+      if (!s) return "";
+      try { return [...atob(s)].map(c => printable(c.charCodeAt(0))).join(""); }
+      catch (e) { throw new Error("That isn't valid Base64. It can only use A–Z, a–z, 0–9, +, /, and = at the end."); }
+    },
+    autoHint(){ return "Every 4 characters stand for 3 letters. No key needed!"; }
+  }
+};
+const CIPHER_LIST = Object.values(CIPHERS);
+
+function xorBytesFromBinary(text){
+  const t = String(text ?? "");
+  if (/[^01\s]/.test(t)) throw new Error("XOR messages are binary, so they can only use 0, 1, and spaces.");
+  const bits = t.replace(/\s+/g, "");
+  if (bits.length % 8) throw new Error(`Binary needs groups of 8 bits. This has ${bits.length} bits, which isn't a multiple of 8.`);
+  return (bits.match(/.{8}/g) || []).map(b => parseInt(b, 2));
+}
+function findCipher(raw, fallbackId){
+  const n = normalizeText(raw).replace(/[^A-Z0-9]/g, "").toLowerCase();
+  if (!n) return CIPHERS[fallbackId];
+  return CIPHER_LIST.find(c => c.id === n || c.aliases.includes(n)) || null;
+}
+// What actually gets encrypted, depending on the cipher and the output format
+function prepareText(cipher, plain, formatId){
+  if (cipher.textMode === "bytes") return asciiText(plain);
+  if (cipher.textMode === "pairs") return lettersOnly(plain);
+  return FORMATS[formatId].prepare(plain);
+}
+function encryptMessage(cipher, plain, key, formatId){
+  const raw = cipher.encrypt(prepareText(cipher, plain, formatId), key);
+  if (cipher.textMode === "bytes") return raw;
+  if (cipher.textMode === "pairs") return formatId === "blocks" ? FORMATS.blocks.finish(raw) : (raw.match(/.{1,2}/g) || []).join(" ");
+  return FORMATS[formatId].finish(raw);
+}
+// May throw an Error with a student-friendly message
+function decryptMessage(cipher, text, key){
+  return cipher.decrypt(cipher.textMode === "bytes" ? String(text ?? "") : normalizeText(text), key);
+}
+// What decrypting should give back, for the self-check
+function expectedPlain(cipher, plain){
+  if (cipher.textMode === "bytes") return asciiText(plain);
+  return cipher.expectedPlain ? cipher.expectedPlain(plain) : lettersOnly(plain);
+}
+
+// ---- CSV ----
+function parseCSV(text){
+  text = String(text).replace(/^\uFEFF/, "");
+  const firstLine = text.split(/\r?\n/, 1)[0] || "";
+  const delim = (!firstLine.includes(",") && firstLine.includes("\t")) ? "\t" : ",";
+  const rows = []; let row = [], field = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i + 1] === '"'){ field += '"'; i++; } else q = false; }
+      else field += c;
+    } else if (c === '"' && field === "") q = true;
+    else if (c === delim){ row.push(field); field = ""; }
+    else if (c === "\r") { /* ignore */ }
+    else if (c === "\n"){ row.push(field); rows.push(row); row = []; field = ""; }
+    else field += c;
+  }
+  if (field !== "" || row.length){ row.push(field); rows.push(row); }
+  return rows;
+}
+function csvCell(v){
+  v = String(v ?? "");
+  return /[",\r\n]|^\s|\s$/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+const HEADER_ALIASES = {
+  id: ["id", "#", "number", "num", "no", "no."],
+  student: ["student", "name", "student name", "studentname"],
+  method: ["method", "cipher", "type"],
+  key: ["key", "shift", "keyword"],
+  message: ["message", "plaintext", "plain text", "text", "msg", "secret"],
+  support: ["support", "level", "scaffold"],
+  hint: ["hint", "hints", "custom hint"]
+};
+function mapHeaders(header){
+  const map = {};
+  header.forEach((h, i) => {
+    const n = String(h).trim().toLowerCase();
+    for (const [k, al] of Object.entries(HEADER_ALIASES)) if (al.includes(n) && !(k in map)) map[k] = i;
+  });
+  return map;
+}
+function readBatchCSV(text){
+  const rows = parseCSV(text).filter(r => r.some(c => c.trim() !== ""));
+  if (!rows.length) return { error: "The file is empty." };
+  const map = mapHeaders(rows[0]);
+  if (!("message" in map)) return { error: "Couldn't find a “message” column. The first row should be headers, like: id, student, method, key, message, support, hint." };
+  if (rows.length < 2) return { error: "Found the headers but no messages under them." };
+  const get = (r, k) => (k in map ? (r[map[k]] ?? "") : "");
+  const items = rows.slice(1).map((r, n) => ({
+    line: n + 2,
+    id: get(r, "id").trim() || String(n + 1),
+    student: get(r, "student").trim(),
+    method: get(r, "method").trim(),
+    key: get(r, "key").trim(),
+    message: get(r, "message"),
+    support: get(r, "support").trim(),
+    hint: get(r, "hint").trim(),
+    randomKeys: {}
+  }));
+  return { items, columns: Object.keys(map) };
+}
+
+const SUPPORT_LEVELS = { key: "Key given", hint: "Hint only", none: "No key (crack it)" };
+function normSupport(raw){
+  const n = normalizeText(raw).replace(/[^A-Z]/g, "").toLowerCase();
+  if (!n) return "";
+  if (["key", "keygiven", "given", "yes", "k"].includes(n)) return "key";
+  if (["hint", "h", "hintonly"].includes(n)) return "hint";
+  if (["none", "no", "nokey", "n", "crack", "crackit"].includes(n)) return "none";
+  return null;
+}
+
+function processBatch(items, opts){
+  return items.map(it => {
+    const r = { item: it, errors: [], warnings: [], ok: false };
+    const cipher = findCipher(it.method, opts.method);
+    if (!cipher){ r.errors.push(`Unknown method “${it.method}”. Use ${CIPHER_LIST.map(c => c.id).join(" or ")}.`); return r; }
+    r.cipher = cipher;
+    let keyRaw = it.key; r.keySource = "given";
+    if (cipher.keyless){
+      if (it.key) r.warnings.push(`${cipher.name} doesn't use a key, so “${it.key}” was ignored.`);
+      keyRaw = ""; r.keySource = "none";
+    } else if (!keyRaw){
+      if (!it.randomKeys[cipher.id]) it.randomKeys[cipher.id] = cipher.randomKey();
+      keyRaw = it.randomKeys[cipher.id]; r.keySource = "random";
+    }
+    const k = cipher.parseKey(keyRaw);
+    if (k.error){ r.errors.push(k.error); return r; }
+    if (k.warning) r.warnings.push(k.warning);
+    r.key = k;
+    const prepared = prepareText(cipher, it.message, opts.format);
+    const hasContent = cipher.textMode === "bytes" ? prepared.length > 0 : /[A-Z]/.test(prepared);
+    if (!hasContent){ r.errors.push(it.message.trim() ? "The message has no letters to encrypt." : "The message is empty."); return r; }
+    if (cipher.textMode === "bytes" && prepared !== it.message.trim().replace(/\s+/g, " "))
+      r.warnings.push("Some characters were changed to plain ASCII (for example, é → e).");
+    let s = normSupport(it.support);
+    if (s === null){ r.warnings.push(`Unknown support “${it.support}”, so “${opts.support}” was used.`); s = ""; }
+    r.support = s || opts.support;
+    r.ciphertext = encryptMessage(cipher, it.message, k, opts.format);
+    r.hint = it.hint || (r.support === "hint" ? cipher.autoHint(it.message, k) : "");
+    // Self-check: decrypting must give back the original
+    let back = null;
+    try { back = decryptMessage(cipher, r.ciphertext, k); } catch (e) {}
+    const got = back === null ? null : (cipher.textMode === "bytes" ? back : lettersOnly(back));
+    if (got !== expectedPlain(cipher, it.message)){
+      r.errors.push("Self-check failed: this message didn't decrypt correctly."); return r;
+    }
+    if (cipher.textMode !== "bytes" && lettersOnly(r.ciphertext) === lettersOnly(it.message) && !k.warning)
+      r.warnings.push("The encrypted message is the same as the original. Try a different key.");
+    r.ok = true;
+    return r;
+  });
+}
+function formatLabel(cipher, formatId){
+  if (!cipher) return FORMATS[formatId].short;
+  if (cipher.textMode === "bytes") return cipher.id === "xor" ? "binary" : "Base64 text";
+  if (cipher.textMode === "pairs" && formatId !== "blocks") return "letter pairs";
+  return FORMATS[formatId].short;
+}
+function resultsToCSV(results, opts){
+  const head = ["id","student","method","key","key_source","support","hint","message","ciphertext","format","notes","tool_version"];
+  const lines = [head];
+  for (const r of results){
+    const it = r.item;
+    lines.push([
+      it.id, it.student, r.cipher ? r.cipher.name : it.method, r.key ? r.key.key : it.key,
+      r.key ? r.keySource : "", r.support || "", r.hint || "", it.message, r.ciphertext || "",
+      formatLabel(r.cipher, opts.format), [...r.errors.map(e => "ERROR: " + e), ...r.warnings].join(" "), TOOL_VERSION
+    ]);
+  }
+  return "\uFEFF" + lines.map(row => row.map(csvCell).join(",")).join("\r\n") + "\r\n";
+}
+
+// ---- Cryptanalysis helpers ----
+function letterCounts(text){ const c = new Array(26).fill(0); for (const ch of lettersOnly(text)) c[idx(ch)]++; return c; }
+function chiSquared(counts){
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return Infinity;
+  let x = 0;
+  for (let i = 0; i < 26; i++){ const e = total * ENGLISH_FREQ[i] / 100; x += (counts[i] - e) ** 2 / e; }
+  return x;
+}
+// Which shift makes these letters look most like English?
+function bestCaesarShift(letters){
+  const base = letterCounts(letters); let best = 0, bestX = Infinity;
+  for (let s = 0; s < 26; s++){
+    const plainCounts = base.map((_, i) => base[mod(i + s, 26)]);
+    const x = chiSquared(plainCounts);
+    if (x < bestX){ bestX = x; best = s; }
+  }
+  return best;
+}
+function indexOfCoincidence(letters){
+  const n = letters.length; if (n < 2) return 0;
+  const c = letterCounts(letters); let s = 0;
+  for (const v of c) s += v * (v - 1);
+  return s / (n * (n - 1));
+}
+function splitColumns(letters, L){
+  const cols = Array.from({ length: L }, () => "");
+  for (let i = 0; i < letters.length; i++) cols[i % L] += letters[i];
+  return cols;
+}
+function avgIoC(letters, L){ const cols = splitColumns(letters, L); return cols.reduce((a, c) => a + indexOfCoincidence(c), 0) / L; }
+</script>
+
+<!-- ======================= PAGE CODE ======================= -->
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
+function fillSelect(sel, entries, value){
+  sel.innerHTML = entries.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  if (value) sel.value = value;
+}
+function download(name, text){
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const today = () => new Date().toLocaleDateString("en-CA");
+const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+const SAMPLE_CSV = `id,student,method,key,message,support,hint
+1,Ava,caesar,D,Meet me at the library after lunch.,key,
+2,Ben,caesar,,The password is hidden under the keyboard.,hint,
+3,Cara,atbash,,Never share your password with a friend.,key,
+4,Dev,affine,"5,8","Hackers love weak passwords, so make yours long.",hint,
+5,Eli,keyword,ZEBRA,The treasure is buried by the old oak tree.,key,
+6,Fay,vigenere,LEMON,Attack at dawn!,key,
+7,Gus,vigenere,,Phishing emails try to trick you into clicking links.,hint,
+8,Hana,rail fence,3,We are discovered. Flee at once!,key,
+9,Ivy,playfair,MONARCHY,Meet me by the old bridge at noon.,key,
+10,Jon,xor,K,Hi there!,key,
+11,Kai,base64,,Encoding is not encryption.,none,
+12,Lia,caesar,A=K,"Robots can't keep secrets, but ciphers can.",none,Think about the most common letter in English.
+`;
+
+function fillMethods(sel, value){
+  const groups = [...new Set(CIPHER_LIST.map(c => c.group))];
+  sel.innerHTML = groups.map(g => `<optgroup label="${esc(g)}">` +
+    CIPHER_LIST.filter(c => c.group === g).map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("") + "</optgroup>").join("");
+  sel.value = value;
+}
+const formatEntries = Object.entries(FORMATS).map(([k, f]) => [k, f.label]);
+fillMethods($("b-method"), "caesar");
+fillSelect($("b-format"), formatEntries, "spaces");
+fillSelect($("b-support"), Object.entries(SUPPORT_LEVELS), "key");
+fillMethods($("s-method"), "caesar");
+fillSelect($("s-format"), formatEntries, "spaces");
+$("version-line").textContent = `Cipher Workshop version ${TOOL_VERSION}`;
+
+// ---------- Tabs ----------
+const studentMode = new URLSearchParams(location.search).get("mode") === "student";
+if (studentMode){ $("tab-batch").hidden = true; $("panel-batch").remove(); }
+const tabButtons = [...document.querySelectorAll("[role=tab]")].filter(b => !b.hidden);
+function showTab(name){
+  if (!tabButtons.some(b => b.dataset.tab === name)) name = tabButtons[0].dataset.tab;
+  tabButtons.forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === name)));
+  document.querySelectorAll(".panel").forEach(p => { p.hidden = p.id !== "panel-" + name; });
+  try { history.replaceState(null, "", location.pathname + location.search + "#" + name); } catch (e) {}
+}
+tabButtons.forEach(b => b.addEventListener("click", () => showTab(b.dataset.tab)));
+showTab(location.hash.slice(1) || (studentMode ? "single" : "batch"));
+
+// ---------- Class set ----------
+let batchItems = null, batchResults = [];
+const batchOpts = () => ({ method: $("b-method").value, format: $("b-format").value, support: $("b-support").value, showName: $("b-showname").checked });
+
+if (!studentMode){
+  function setLoadMsg(text, kind){ $("load-msg").innerHTML = text ? `<div class="msg ${kind}">${esc(text)}</div>` : ""; }
+  function loadText(text, source){
+    const res = readBatchCSV(text);
+    if (res.error){ batchItems = null; batchResults = []; setLoadMsg(res.error, "err"); renderBatch(); return; }
+    batchItems = res.items;
+    setLoadMsg(`Loaded ${plural(res.items.length, "message")} from ${source}. Columns found: ${res.columns.join(", ")}.`, "ok");
+    runBatch();
+  }
+  function runBatch(){ batchResults = batchItems ? processBatch(batchItems, batchOpts()) : []; renderBatch(); }
+  function renderBatch(){
+    const ok = batchResults.filter(r => r.ok).length;
+    const bad = batchResults.length - ok;
+    const warn = batchResults.filter(r => r.warnings.length).length;
+    const rnd = batchResults.filter(r => r.ok && r.keySource === "random").length;
+    ["dl-csv", "print-students", "print-key"].forEach(id => { $(id).disabled = !ok; });
+    $("summary").innerHTML = batchResults.length
+      ? `<span class="pill ok">${ok} ready</span>${bad ? `<span class="pill err">${bad} with errors</span>` : ""}${warn ? `<span class="pill warn">${warn} with warnings</span>` : ""}${rnd ? `<span class="pill">${plural(rnd, "random key")}</span>` : ""}`
+      : `<p class="muted">Load a CSV to see a preview here.</p>`;
+    if (!batchResults.length){ $("preview").innerHTML = ""; return; }
+    $("preview").innerHTML = `<thead><tr><th>ID</th><th>Student</th><th>Method</th><th>Key</th><th>Support</th><th>Encrypted message</th><th>Notes</th></tr></thead><tbody>` +
+      batchResults.map(r => {
+        const it = r.item;
+        const notes = r.errors.map(e => `<div class="e">⚠ ${esc(e)} (row ${it.line})</div>`).join("") +
+                      r.warnings.map(w => `<div class="w">${esc(w)}</div>`).join("") +
+                      (r.ok && r.keySource === "random" ? `<div>Random key</div>` : "") +
+                      (r.hint ? `<div>Hint: ${esc(r.hint)}</div>` : "");
+        return `<tr class="${r.ok ? "" : "bad"}"><td>${esc(it.id)}</td><td>${esc(it.student)}</td><td>${esc(r.cipher ? r.cipher.name : it.method)}</td>` +
+          `<td class="ct">${esc(r.key ? r.key.display : it.key)}</td><td>${esc(r.support ? SUPPORT_LEVELS[r.support] : "")}</td>` +
+          `<td class="ct">${esc(r.ciphertext || "")}</td><td class="note">${notes}</td></tr>`;
+      }).join("") + "</tbody>";
+  }
+  renderBatch();
+
+  $("file").addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    loadText(await f.text(), f.name);
+    e.target.value = "";
+  });
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(t => drop.addEventListener(t, () => drop.classList.remove("over")));
+  drop.addEventListener("drop", async e => {
+    e.preventDefault();
+    const f = e.dataTransfer.files[0]; if (f) loadText(await f.text(), f.name);
+  });
+  $("paste-load").addEventListener("click", () => loadText($("paste").value, "pasted text"));
+  $("template").addEventListener("click", () => download("cipher-sample.csv", SAMPLE_CSV));
+  ["b-method", "b-format", "b-support"].forEach(id => $(id).addEventListener("change", runBatch));
+  $("reroll").addEventListener("click", () => { if (!batchItems) return; batchItems.forEach(it => { it.randomKeys = {}; }); runBatch(); });
+
+  $("dl-csv").addEventListener("click", () => download(`cipher-results-${today()}.csv`, resultsToCSV(batchResults, batchOpts())));
+
+  function printHTML(html){
+    const area = $("print-area");
+    area.innerHTML = html;
+    document.body.classList.add("printing");
+    const done = () => { document.body.classList.remove("printing"); area.innerHTML = ""; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    window.print();
+  }
+  $("print-students").addEventListener("click", () => {
+    const showName = $("b-showname").checked;
+    const html = batchResults.filter(r => r.ok).map(r => {
+      const it = r.item;
+      const lines = Math.max(3, Math.ceil(it.message.length / 40) + 1);
+      const keyLine = r.cipher.keyless ? `<p class="clue">No key needed.</p>`
+        : `<p class="clue"><b>Key:</b> <span class="mono">${esc(r.key.studentDisplay)}</span></p>`;
+      return `<section class="sheet">
+        <div class="sheet-head"><div><b>Name:</b> ${it.student ? esc(it.student) : "______________________"}</div><div>Message #${esc(it.id)}</div></div>
+        <h2>Secret message${showName ? `: ${esc(r.cipher.name)}${r.cipher.id === "base64" ? "" : " cipher"}` : ""}</h2>
+        ${r.support === "key" ? keyLine : ""}
+        ${r.hint ? `<p class="clue"><b>Hint:</b> ${esc(r.hint)}</p>` : ""}
+        ${r.support === "none" && !r.hint ? `<p class="clue">No key this time. Can you crack it?</p>` : ""}
+        <div class="cipher-box ${r.cipher.textMode === "bytes" ? "small" : ""}">${esc(r.ciphertext)}</div>
+        <p><b>Your decoded message:</b></p>
+        <div class="lines">${"<div></div>".repeat(lines)}</div>
+      </section>`;
+    }).join("");
+    printHTML(html);
+  });
+  $("print-key").addEventListener("click", () => {
+    const o = batchOpts();
+    const rows = batchResults.map(r => {
+      const it = r.item;
+      return `<tr><td>${esc(it.id)}</td><td>${esc(it.student)}</td><td>${esc(r.cipher ? r.cipher.name : it.method)}</td>
+        <td class="ct">${esc(r.key ? r.key.display : it.key)}${r.keySource === "random" ? " *" : ""}</td>
+        <td>${esc(r.support ? SUPPORT_LEVELS[r.support] : "")}</td><td>${esc(it.message)}</td>
+        <td class="ct">${r.ok ? esc(r.ciphertext) : "<b>ERROR:</b> " + esc(r.errors.join(" "))}</td></tr>`;
+    }).join("");
+    printHTML(`<div class="keydoc">
+      <h1>Teacher key</h1>
+      <p>Created ${esc(today())} with Cipher Workshop version ${TOOL_VERSION}</p>
+      <ul>
+        <li>Format: ${esc(FORMATS[o.format].label)} (Playfair uses letter pairs, XOR is binary, Base64 is its own text)</li>
+        <li>Caesar keys are one letter: D means A=D. Affine keys are a,b: each letter number × a + b.</li>
+        <li>The Vigenère keyword moves forward on letters only.</li>
+        <li>Keyword cipher alphabet: the keyword without repeats, then the rest of A–Z.</li>
+        <li>Playfair: I and J share a square; X goes between double letters and at an odd end.</li>
+        <li>Letter ciphers encrypt only A–Z, and accented letters become plain letters. XOR and Base64 use the full ASCII text.</li>
+        <li>* = random key</li>
+      </ul>
+      <table><thead><tr><th>ID</th><th>Student</th><th>Method</th><th>Key</th><th>Support</th><th>Message</th><th>Encrypted</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`);
+  });
+}
+
+// ---------- One message ----------
+const sMode = () => document.querySelector("input[name=s-mode]:checked").value;
+let workSel = 0, workData = null;
+
+// Build the tabula recta once
+const tabCells = [];
+(function buildTabula(){
+  let html = "<thead><tr><th></th>" + [...ALPHA].map(c => `<th>${c}</th>`).join("") + "</tr></thead><tbody>";
+  for (let r = 0; r < 26; r++){
+    html += `<tr><th>${chr(r)}</th>` + [...ALPHA].map((_, c) => `<td>${chr(r + c)}</td>`).join("") + "</tr>";
+  }
+  $("s-tabula").innerHTML = html + "</tbody>";
+  $("s-tabula").querySelectorAll("tbody tr").forEach(tr => tabCells.push([...tr.querySelectorAll("td")]));
+})();
+function highlightTabula(keyIdx, plainIdx){
+  $("s-tabula").querySelectorAll(".rh,.ch,.cell").forEach(el => el.classList.remove("rh", "ch", "cell"));
+  if (keyIdx == null) return;
+  for (let i = 0; i < 26; i++){ tabCells[keyIdx][i].classList.add("rh"); tabCells[i][plainIdx].classList.add("ch"); }
+  tabCells[keyIdx][plainIdx].classList.add("cell");
+}
+
+function renderSingle(){
+  const cipher = CIPHERS[$("s-method").value];
+  const mode = sMode();
+  $("s-key-wrap").hidden = !!cipher.keyless;
+  $("s-key-label").textContent = cipher.keyLabel;
+  $("s-key-help").textContent = cipher.keyHelp;
+  $("s-key").placeholder = cipher.keyPlaceholder;
+  $("s-format-wrap").hidden = mode !== "enc" || cipher.textMode === "bytes";
+  $("s-note").hidden = !cipher.note;
+  $("s-note").textContent = cipher.note || "";
+  $("s-in").classList.toggle("mono", mode === "dec");
+  $("s-in-label").textContent = mode === "enc" ? "Message" : "Secret message";
+  $("s-out-label").textContent = mode === "enc" ? "Encrypted" : "Decrypted";
+  $("s-tabula-wrap").hidden = cipher.work !== "vigenere";
+  const err = $("s-error");
+  const fail = msg => { err.className = "msg err"; err.textContent = msg; err.hidden = false; $("s-out").value = ""; workData = null; renderWork(); };
+  const keyRaw = cipher.keyless ? "" : $("s-key").value;
+  if (!cipher.keyless && !keyRaw.trim()){ err.hidden = true; $("s-out").value = ""; workData = null; renderWork(); return; }
+  const k = cipher.parseKey(keyRaw);
+  if (k.error) return fail(k.error);
+  err.className = "msg warn"; err.textContent = k.warning || ""; err.hidden = !k.warning;
+  const input = $("s-in").value;
+  let out;
+  try { out = mode === "enc" ? encryptMessage(cipher, input, k, $("s-format").value) : decryptMessage(cipher, input, k); }
+  catch (e) { return fail(e.message); }
+  $("s-out").value = out;
+  workData = { cipher, k, mode, input, out };
+  renderWork();
+}
+
+// Shared helpers for the work views
+const letterRow = (label, str, n, sel) => `<tr><th>${label}</th>` +
+  Array.from({ length: n }, (_, i) => `<td data-i="${i}" class="${i === sel ? "sel" : ""}">${esc(str[i] ?? "")}</td>`).join("") + "</tr>";
+function alphabetStrip(cipherAlpha, used, selIdx){
+  const cell = (ch, i) => `<span class="l ${i === selIdx ? "sel" : used.has(chr(i)) ? "used" : ""}">${ch}</span>`;
+  return `<div class="strip">
+    <div class="strip-row"><span class="lab">Plain</span>${[...ALPHA].map(cell).join("")}</div>
+    <div class="strip-row arrowrow"><span class="lab"></span>${[...ALPHA].map(() => `<span class="l">↓</span>`).join("")}</div>
+    <div class="strip-row"><span class="lab">Cipher</span>${[...cipherAlpha].map(cell).join("")}</div></div>`;
+}
+const MAXW = 40;
+
+const WORK_VIEWS = {
+  // Caesar, Atbash, Affine, Keyword: one fixed cipher alphabet
+  subst({ cipher, k, mode, input, out }){
+    const src = lettersOnly(input), dst = lettersOnly(out);
+    if (!src) return null;
+    const n = Math.min(src.length, MAXW); if (workSel >= n) workSel = 0;
+    const plain = mode === "enc" ? src : dst, ciph = mode === "enc" ? dst : src;
+    let extra = "";
+    if (cipher.id === "affine"){
+      const p = idx(plain[workSel]);
+      extra = `<p class="mono">${plain[workSel]} = ${p} → ${k.a} × ${p} + ${k.b} = ${k.a * p + k.b} → ${k.a * p + k.b} mod 26 = ${mod(k.a * p + k.b, 26)} = ${ciph[workSel]}</p>`;
+    }
+    return { more: src.length > MAXW ? src.length : 0,
+      html: alphabetStrip(cipher.alphabet(k), new Set(plain), idx(plain[workSel])) + extra +
+        `<div class="table-wrap"><table class="work">` +
+        (mode === "enc" ? letterRow("Plain", plain, n, workSel) + letterRow("Cipher", ciph, n, workSel)
+                        : letterRow("Cipher", ciph, n, workSel) + letterRow("Plain", plain, n, workSel)) + "</table></div>" };
+  },
+  vigenere({ k, mode, input, out }){
+    const src = lettersOnly(input), dst = lettersOnly(out);
+    if (!src){ highlightTabula(null); return null; }
+    const n = Math.min(src.length, MAXW); if (workSel >= n) workSel = 0;
+    const plain = mode === "enc" ? src : dst, ciph = mode === "enc" ? dst : src;
+    const keyLetters = Array.from({ length: n }, (_, i) => chr(k.shifts[i % k.shifts.length])).join("");
+    highlightTabula(idx(keyLetters[workSel]), idx(plain[workSel]));
+    const keyRow = letterRow("Key", keyLetters, n, workSel).replace("<tr>", '<tr class="keyrow">');
+    return { more: src.length > MAXW ? src.length : 0,
+      html: `<div class="table-wrap"><table class="work">` +
+        (mode === "enc" ? letterRow("Plain", plain, n, workSel) + keyRow + letterRow("Cipher", ciph, n, workSel)
+                        : letterRow("Cipher", ciph, n, workSel) + keyRow + letterRow("Plain", plain, n, workSel)) + "</table></div>" };
+  },
+  rail({ k, mode, input, out }){
+    const plain = lettersOnly(mode === "enc" ? input : out);
+    if (!plain) return null;
+    const s = plain.slice(0, MAXW), p = railPattern(s.length, k.rails);
+    let grid = "";
+    for (let r = 0; r < k.rails; r++){
+      grid += `<tr><th>Rail ${r + 1}</th>` + [...s].map((c, i) => `<td class="${p[i] === r ? "on" : ""}">${p[i] === r ? c : ""}</td>`).join("") + "</tr>";
+    }
+    const rails = Array.from({ length: k.rails }, (_, r) => [...s].filter((_, i) => p[i] === r).join(""));
+    return { more: plain.length > MAXW ? plain.length : 0,
+      html: `<div class="table-wrap"><table class="work rail">${grid}</table></div>
+        <p><b>Read each rail:</b> <span class="mono">${rails.map((x, r) => `<span class="railread r${r % 4}">${x}</span>`).join(" + ")}</span></p>
+        ${mode === "dec" ? `<p class="muted">To decrypt, count how many letters belong on each rail, fill the rails with the secret message, then read along the zigzag.</p>` : ""}` };
+  },
+  playfair({ k, mode, input, out }){
+    const sq = playfairSquare(k.key);
+    const plainPairs = mode === "enc" ? playfairPrep(lettersOnly(input)) : (lettersOnly(out).match(/../g) || []);
+    if (!plainPairs.length) return null;
+    const n = Math.min(plainPairs.length, 20); if (workSel >= n) workSel = 0;
+    const res = plainPairs.slice(0, n).map(pp => ({ pp, ...playfairPair(sq, pp, 1) }));
+    const cur = res[workSel];
+    const square = "<table class='pf'>" + [0,1,2,3,4].map(r => "<tr>" + [0,1,2,3,4].map(c => {
+      const ch = sq[r * 5 + c];
+      const cls = cur.pp.includes(ch) ? "p" : cur.out.includes(ch) ? "c" : "";
+      return `<td class="${cls}">${ch === "I" ? "I/J" : ch}</td>`;
+    }).join("") + "</tr>").join("") + "</table>";
+    const ruleText = { row: "Same row → take the letter to the right of each (wrap around).",
+                       column: "Same column → take the letter below each (wrap around).",
+                       rectangle: "Different row and column → each letter swaps to the other corner of the rectangle, staying in its own row." };
+    const pairsHTML = res.map((r, i) => `<button class="pair ${i === workSel ? "sel" : ""}" data-i="${i}"><span>${r.pp}</span><span>${r.out}</span></button>`).join("");
+    return { more: plainPairs.length > 20 ? plainPairs.length * 2 : 0,
+      html: `<div class="pfwrap">${square}<div>
+        <p class="mono pfnow"><span class="p">${cur.pp}</span> → <span class="c">${cur.out}</span></p>
+        <p>${ruleText[cur.rule]}</p>
+        ${mode === "dec" ? "<p class='muted'>Decrypting runs the rules backward: left instead of right, up instead of down.</p>" : ""}
+        </div></div><p class="muted">Pairs (plain on top, cipher below). Click one:</p><div class="pairs">${pairsHTML}</div>` };
+  },
+  xor({ k, mode, input, out }){
+    let plainCodes;
+    if (mode === "enc") plainCodes = [...asciiText(input)].map(c => c.charCodeAt(0));
+    else { try { plainCodes = xorBytesFromBinary(input).map((b, i) => b ^ k.bytes[i % k.bytes.length]); } catch (e) { return null; } }
+    if (!plainCodes.length) return null;
+    const n = Math.min(plainCodes.length, 16);
+    const bits = (b, other) => [...bin8(b)].map((x, j) => `<span class="${other && x !== bin8(other)[j] ? "diff" : ""}">${x}</span>`).join("");
+    const rows = plainCodes.slice(0, n).map((p, i) => {
+      const kb = k.bytes[i % k.bytes.length], c = p ^ kb;
+      return `<tr><td class="big">${p === 32 ? "␣" : esc(printable(p))}</td><td>${p}</td><td class="bits">${bits(p)}</td>
+        <td class="big">${esc(printable(kb))}</td><td class="bits">${bits(kb)}</td><td class="bits res">${[...bin8(c)].map(x => `<span class="${x === '1' ? 'diff' : ''}">${x}</span>`).join('')}</td></tr>`;
+    }).join("");
+    return { more: plainCodes.length > 16 ? plainCodes.length : 0,
+      html: `<div class="table-wrap"><table class="xor"><thead><tr><th>Character</th><th>ASCII</th><th>Binary</th><th>Key</th><th>Key binary</th><th>XOR result</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="muted">XOR rule: 0 XOR 0 = 0, 1 XOR 1 = 0, 0 XOR 1 = 1, 1 XOR 0 = 1. XOR with the same key again undoes it. That's how decrypting works.</p>` };
+  },
+  base64({ mode, input, out }){
+    const text = mode === "enc" ? asciiText(input) : out;
+    if (!text) return null;
+    const s = text.slice(0, 12), B64 = ALPHA + ALPHA.toLowerCase() + "0123456789+/";
+    let html = "";
+    for (let i = 0; i < s.length; i += 3){
+      const chunk = s.slice(i, i + 3);
+      let bits = [...chunk].map(c => bin8(c.charCodeAt(0))).join("");
+      const groups = Math.ceil(bits.length / 6); bits = bits.padEnd(groups * 6, "0");
+      const six = bits.match(/.{6}/g);
+      html += `<div class="b64"><div><b>Characters</b>${[...chunk].map(c => `<span class="w8">${c === " " ? "␣" : esc(c)}</span>`).join("")}</div>
+        <div><b>8-bit bytes</b>${[...chunk].map(c => `<span class="w8">${bin8(c.charCodeAt(0))}</span>`).join("")}</div>
+        <div><b>6-bit groups</b>${six.map(g => `<span class="w6">${g}</span>`).join("")}${"<span class='w6'>(pad)</span>".repeat(4 - groups)}</div>
+        <div><b>Numbers</b>${six.map(g => `<span class="w6">${parseInt(g, 2)}</span>`).join("")}${"<span class='w6'></span>".repeat(4 - groups)}</div>
+        <div><b>Base64</b>${six.map(g => `<span class="w6 big">${B64[parseInt(g, 2)]}</span>`).join("")}${"<span class='w6 big'>=</span>".repeat(4 - groups)}</div></div>`;
+    }
+    return { more: text.length > 12 ? text.length : 0, unit: "characters", html };
+  }
+};
+
+function renderWork(){
+  const area = $("s-workarea"), note = $("s-work-note");
+  const view = workData && WORK_VIEWS[workData.cipher.work](workData);
+  if (!view){
+    area.innerHTML = ""; highlightTabula(null);
+    note.textContent = workData && workData.cipher.keyless ? "Type a message to see how it changes." : "Type a message and a key to see how it changes.";
+    return;
+  }
+  note.textContent = (view.more ? `Showing the start of the message (${view.more} ${view.unit || "letters"} in all). ` : "") + workData.cipher.workNote +
+    (["subst", "vigenere"].includes(workData.cipher.work) ? " Click a letter to follow it." : workData.cipher.work === "playfair" ? " Click a pair to follow it." : "");
+  area.innerHTML = view.html;
+}
+$("s-workarea").addEventListener("click", e => {
+  const el = e.target.closest("[data-i]"); if (!el) return;
+  workSel = Number(el.dataset.i); renderWork();
+});
+$("s-method").addEventListener("change", () => { workSel = 0; renderSingle(); });
+$("s-format").addEventListener("change", renderSingle);
+["s-key", "s-in"].forEach(id => $(id).addEventListener("input", () => { workSel = 0; renderSingle(); }));
+document.querySelectorAll("input[name=s-mode]").forEach(r => r.addEventListener("change", renderSingle));
+$("s-random").addEventListener("click", () => { $("s-key").value = CIPHERS[$("s-method").value].randomKey(); renderSingle(); });
+$("s-swap").addEventListener("click", () => {
+  $("s-in").value = $("s-out").value;
+  const next = sMode() === "enc" ? "dec" : "enc";
+  document.querySelector(`input[name=s-mode][value=${next}]`).checked = true;
+  workSel = 0; renderSingle();
+});
+$("s-copy").addEventListener("click", async () => {
+  const t = $("s-out").value; if (!t) return;
+  try { await navigator.clipboard.writeText(t); }
+  catch (e) { $("s-out").select(); document.execCommand("copy"); }
+  const b = $("s-copy"), old = b.textContent; b.textContent = "Copied!"; setTimeout(() => { b.textContent = old; }, 1200);
+});
+renderSingle();
+
+// ---------- Crack it ----------
+function renderCrack(){
+  const text = $("c-in").value, letters = lettersOnly(text), n = letters.length;
+  $("c-count").textContent = n
+    ? `${plural(n, "letter")}.` + (n < 80 ? " Short messages are hard to crack with letter counts. 100 or more letters works best." : "")
+    : "Paste a secret message to start.";
+  renderFreq(letters); renderBrute(text, letters); renderIoC(letters); renderCols(letters); renderTry();
+}
+function renderFreq(letters){
+  if (!letters){ $("c-freq").innerHTML = ""; return; }
+  const counts = letterCounts(letters), pct = counts.map(c => 100 * c / letters.length);
+  const max = Math.max(13, ...pct);
+  $("c-freq").innerHTML = `<div class="freq">` + pct.map((v, i) =>
+      `<div class="fcol" title="${chr(i)}: ${counts[i]} (${v.toFixed(1)}%). English: ${ENGLISH_FREQ[i]}%">
+        <div class="fbar" style="height:${(100 * v / max).toFixed(1)}%"></div>
+        <div class="fref" style="bottom:${(100 * ENGLISH_FREQ[i] / max).toFixed(1)}%"></div></div>`).join("") +
+    `</div><div class="flabels">${[...ALPHA].map(c => `<span>${c}</span>`).join("")}</div>
+    <div class="legend"><span><i></i>This message</span><span><i class="ref"></i>Normal English</span></div>`;
+}
+function renderBrute(text, letters){
+  if (!letters){ $("c-brute").innerHTML = ""; return; }
+  const norm = normalizeText(text).replace(/\s+/g, " ").trim();
+  const best = $("c-best").checked ? bestCaesarShift(letters) : -1;
+  let html = "<thead><tr><th>Key</th><th>Message with this key</th></tr></thead><tbody>";
+  for (let s = 1; s < 26; s++){
+    const preview = shiftLetters(norm.slice(0, 70), [s], -1);
+    html += `<tr class="${s === best ? "best" : ""}"><td>A=${chr(s)}</td><td>${esc(preview)}${norm.length > 70 ? "…" : ""}</td></tr>`;
+  }
+  $("c-brute").innerHTML = html + "</tbody>";
+}
+function renderIoC(letters){
+  const maxL = Math.min(15, Math.floor(letters.length / 4));
+  if (maxL < 1){ $("c-ioc").innerHTML = `<p class="muted">Needs more letters.</p>`; return; }
+  const sel = Number($("c-len").value);
+  const scale = v => Math.min(100, 100 * v / 0.085);
+  let html = "";
+  for (let L = 1; L <= maxL; L++){
+    const v = avgIoC(letters, L);
+    html += `<div class="iocrow ${L === sel ? "sel" : ""}" data-l="${L}" title="Choose length ${L}"><span>Length ${L}</span>
+      <span class="iocbar"><b style="width:${scale(v).toFixed(1)}%"></b><span class="eng" style="left:${scale(0.066).toFixed(1)}%"></span></span>
+      <span class="mono">${v.toFixed(3)}</span></div>`;
+  }
+  $("c-ioc").innerHTML = html;
+}
+function renderCols(letters){
+  const L = Math.max(1, Math.min(20, Number($("c-len").value) || 1));
+  if (!letters){ $("c-cols").innerHTML = ""; return; }
+  const cols = splitColumns(letters, L), guess = $("c-guess").checked;
+  let html = `<thead><tr><th>Key letter #</th><th>Letters in column</th><th>Most common</th><th>If that's E, key letter =</th>${guess ? "<th>Computer's guess</th>" : ""}</tr></thead><tbody>`;
+  const guesses = [];
+  cols.forEach((col, j) => {
+    const counts = letterCounts(col);
+    const top = counts.indexOf(Math.max(...counts));
+    const g = chr(bestCaesarShift(col)); guesses.push(g);
+    html += `<tr><td>${j + 1}</td><td>${col.length}</td><td class="ct">${col.length ? chr(top) : "–"}</td>
+      <td class="ct">${col.length ? chr(top - 4) : "–"}</td>${guess ? `<td class="ct">${g}</td>` : ""}</tr>`;
+  });
+  html += "</tbody>";
+  if (guess) html += `<tfoot><tr><td colspan="4"><b>Computer's keyword guess:</b> <span class="mono">${guesses.join("")}</span></td>
+    <td><button id="c-use">Try it</button></td></tr></tfoot>`;
+  $("c-cols").innerHTML = html;
+  const use = $("c-use");
+  if (use) use.addEventListener("click", () => { $("c-try").value = guesses.join(""); renderTry(); });
+}
+function renderTry(){
+  const text = $("c-in").value, raw = $("c-try").value, out = $("c-try-out");
+  if (!text.trim() || !raw.trim()){ out.textContent = "Your decrypted message will appear here."; return; }
+  const k = CIPHERS.vigenere.parseKey(raw);
+  out.textContent = k.error ? k.error : decryptMessage(CIPHERS.vigenere, text, k);
+}
+$("c-in").addEventListener("input", renderCrack);
+$("c-best").addEventListener("change", () => { const t = $("c-in").value; renderBrute(t, lettersOnly(t)); });
+$("c-guess").addEventListener("change", () => renderCols(lettersOnly($("c-in").value)));
+$("c-len").addEventListener("input", () => { const l = lettersOnly($("c-in").value); renderIoC(l); renderCols(l); });
+$("c-ioc").addEventListener("click", e => {
+  const row = e.target.closest(".iocrow"); if (!row) return;
+  $("c-len").value = row.dataset.l;
+  const l = lettersOnly($("c-in").value); renderIoC(l); renderCols(l);
+});
+$("c-try").addEventListener("input", renderTry);
+renderCrack();
+</script>
+</body>
+</html>
